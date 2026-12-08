@@ -524,9 +524,9 @@ bool ShouldUseLegacyLfsLockCache(
 // Launch the Git command line process and extract its results & errors
 void LogPerformance(const FString& InMessage, double InSeconds)
 {
-	if (InSeconds >= 0.5)
+	if (InSeconds >= 5.0)
 	{
-		UE_LOG(LogSourceControl, Display, TEXT("[GitTiming][thread=%u] %s"), FPlatformTLS::GetCurrentThreadId(), *InMessage);
+		UE_LOG(LogSourceControl, Log, TEXT("[GitTiming][thread=%u] %s"), FPlatformTLS::GetCurrentThreadId(), *InMessage);
 	}
 	else
 	{
