@@ -38,6 +38,9 @@
 #endif
 
 #include "UObject/Package.h"
+#if WITH_EDITOR
+#include "Editor.h"
+#endif
 
 #define LOCTEXT_NAMESPACE "GitSourceControl"
 
@@ -1165,6 +1168,15 @@ void FGitSourceControlProvider::UpdateRepositoryStatus(const class FGitSourceCon
 
 void FGitSourceControlProvider::StartBackgroundRefreshIfDue()
 {
+#if WITH_EDITOR
+	// PIE/SIE 运行期间延后自动周期刷新，避免后台刷新创建命令时同步调用 git.exe 并在完成时阻塞 GameThread。
+	// Defer periodic background refreshes while PIE/SIE is active to avoid synchronous git.exe and state-commit hitches on GameThread.
+	if (GEditor && GEditor->PlayWorld != nullptr)
+	{
+		return;
+	}
+#endif
+
 	const double CurrentTimeSeconds = FPlatformTime::Seconds();
 	if (bClosing
 		|| !IsEnabled()
