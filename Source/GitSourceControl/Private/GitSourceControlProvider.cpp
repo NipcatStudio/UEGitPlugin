@@ -1169,9 +1169,9 @@ void FGitSourceControlProvider::UpdateRepositoryStatus(const class FGitSourceCon
 void FGitSourceControlProvider::StartBackgroundRefreshIfDue()
 {
 #if WITH_EDITOR
-	// PIE/SIE 运行期间延后自动周期刷新，避免后台刷新创建命令时同步调用 git.exe 并在完成时阻塞 GameThread。
-	// Defer periodic background refreshes while PIE/SIE is active to avoid synchronous git.exe and state-commit hitches on GameThread.
-	if (GEditor && GEditor->PlayWorld != nullptr)
+	// 仅延后周期 Fetch；显式操作和设置变更触发的刷新照常执行。
+	// Defer only periodic fetches, not manual operations or refreshes requested by settings changes.
+	if ((GEditor && GEditor->PlayWorld != nullptr) || (!bBackgroundRefreshRequested && !FApp::HasFocus()))
 	{
 		return;
 	}
