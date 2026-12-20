@@ -42,6 +42,12 @@ bool FGitSourceControlSettings::SetBinaryPath(const FString& InString)
 	return bChanged;
 }
 
+bool FGitSourceControlSettings::IsFileLockingDisabledByProject() const
+{
+	FScopeLock ScopeLock(&CriticalSection);
+	return bFileLockingDisabledByProject;
+}
+
 /** Tell if using the Git LFS file Locking workflow */
 bool FGitSourceControlSettings::IsUsingGitLfsLocking() const
 {
@@ -53,6 +59,10 @@ bool FGitSourceControlSettings::IsUsingGitLfsLocking() const
 bool FGitSourceControlSettings::SetUsingGitLfsLocking(const bool InUsingGitLfsLocking)
 {
 	FScopeLock ScopeLock(&CriticalSection);
+	if (InUsingGitLfsLocking && bFileLockingDisabledByProject)
+	{
+		return false;
+	}
 
 	const bool bChanged = (bUsingGitLfsLocking != InUsingGitLfsLocking);
 	bUsingGitLfsLocking = InUsingGitLfsLocking;
@@ -97,7 +107,10 @@ void FGitSourceControlSettings::LoadSettings()
 	FScopeLock ScopeLock(&CriticalSection);
 	const FString& IniFile = SourceControlHelpers::GetSettingsIni();
 	GConfig->GetString(*GitSettingsConstants::SettingsSection, TEXT("BinaryPath"), BinaryPath, IniFile);
+	bFileLockingDisabledByProject = false;
+	GConfig->GetBool(TEXT("GitSourceControl"), TEXT("DisableFileLocking"), bFileLockingDisabledByProject, GEngineIni);
 	GConfig->GetBool(*GitSettingsConstants::SettingsSection, TEXT("UsingGitLfsLocking"), bUsingGitLfsLocking, IniFile);
+	bUsingGitLfsLocking = !bFileLockingDisabledByProject && bUsingGitLfsLocking;
 	GConfig->GetString(*GitSettingsConstants::SettingsSection, TEXT("LfsUserName"), LfsUserName, IniFile);
 	AdvanceLockSettingsGenerationLocked();
 }
@@ -107,7 +120,11 @@ void FGitSourceControlSettings::SaveSettings() const
 	FScopeLock ScopeLock(&CriticalSection);
 	const FString& IniFile = SourceControlHelpers::GetSettingsIni();
 	GConfig->SetString(*GitSettingsConstants::SettingsSection, TEXT("BinaryPath"), *BinaryPath, IniFile);
-	GConfig->SetBool(*GitSettingsConstants::SettingsSection, TEXT("UsingGitLfsLocking"), bUsingGitLfsLocking, IniFile);
+	// 项目暂停文件锁时保留个人偏好。 Preserve user preferences while locking is suspended.
+	if (!bFileLockingDisabledByProject)
+	{
+		GConfig->SetBool(*GitSettingsConstants::SettingsSection, TEXT("UsingGitLfsLocking"), bUsingGitLfsLocking, IniFile);
+	}
 	GConfig->SetString(*GitSettingsConstants::SettingsSection, TEXT("LfsUserName"), *LfsUserName, IniFile);
 	GConfig->Flush(false, IniFile);
 }
