@@ -33,6 +33,9 @@ public:
 	/** Set the Git Binary Path */
 	bool SetBinaryPath(const FString& InString);
 
+	/** 项目是否禁止文件锁；优先于用户保存的开关。 */
+	bool IsFileLockingDisabledByProject() const;
+
 	/** Tell if using the Git LFS file Locking workflow */
 	bool IsUsingGitLfsLocking() const;
 
@@ -60,6 +63,9 @@ private:
 
 	/** Git binary path */
 	FString BinaryPath;
+
+	/** 由项目 Engine.ini 控制，不写入用户设置。 */
+	bool bFileLockingDisabledByProject = false;
 
 	/** Tells if using the Git LFS file Locking workflow */
 	bool bUsingGitLfsLocking = true;

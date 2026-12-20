@@ -676,7 +676,8 @@ bool SGitSourceControlSettings::CanUseGitLfsLocking() const
 	const FGitSourceControlModule& GitSourceControl = FGitSourceControlModule::Get();
 	// TODO LFS SRombauts : check if .gitattributes file is present and if Content/ is already tracked!
 	const bool bGitAttributesCreated = true;
-	return (bAutoCreateGitAttributes || bGitAttributesCreated);
+	return !GitSourceControl.AccessSettings().IsFileLockingDisabledByProject()
+		&& (bAutoCreateGitAttributes || bGitAttributesCreated);
 }
 
 FReply SGitSourceControlSettings::OnClickedInitializeGitRepository()
